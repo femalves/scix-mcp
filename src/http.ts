@@ -138,8 +138,7 @@ function sendRpcError(res: ServerResponse, status: number, code: number, message
 // Rejecting a request without reading its body leaves Node draining whatever the
 // client keeps sending, which bypasses MAX_BODY_BYTES entirely — an unauthorized
 // caller can make us ingest and discard gigabytes. Answer, then hang up.
-function
-rejectAndClose(
+function rejectAndClose(
   res: ServerResponse,
   status: number,
   code: number,
