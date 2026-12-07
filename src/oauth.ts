@@ -4,11 +4,11 @@
 import { MCP_PATH, SCIX_MCP_RESOURCE, SCIX_OAUTH_ISSUER } from './config.js';
 
 // The scope our 401 asks apps to request first: read only. Write tools ask for more later.
-export const SCIX_OAUTH_DEFAULT_SCOPE = 'mcp:read';
+export const OAUTH_DEFAULT_SCOPE = 'mcp:read';
 
 // Scopes apps can ask for. Must equal the gateway's MCP_OAUTH_SCOPES_SUPPORTED
 // (apigateway/config.py), the list it publishes.
-export const SCIX_OAUTH_SCOPES_SUPPORTED = [SCIX_OAUTH_DEFAULT_SCOPE, 'mcp:write'];
+export const OAUTH_SCOPES_SUPPORTED = [OAUTH_DEFAULT_SCOPE, 'mcp:write'];
 
 // The well-known path for our metadata (RFC 9728 §3). The resource path goes after it.
 export const OAUTH_METADATA_ROOT_PATH = '/.well-known/oauth-protected-resource';
@@ -97,7 +97,7 @@ export function protectedResourceMetadata() {
     resource: SCIX_MCP_RESOURCE,
     authorization_servers: [SCIX_OAUTH_ISSUER],
     // A copy, so a caller cannot change the shared list.
-    scopes_supported: [...SCIX_OAUTH_SCOPES_SUPPORTED],
+    scopes_supported: [...OAUTH_SCOPES_SUPPORTED],
     bearer_methods_supported: ['header']
   };
 }

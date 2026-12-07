@@ -12,7 +12,7 @@ import { isDirectRun } from './is-direct-run.js';
 import { MCP_PATH, SCIX_OAUTH_ENABLED, SERVER_NAME, readServerVersion } from './config.js';
 import {
   OAUTH_METADATA_ROOT_PATH,
-  SCIX_OAUTH_DEFAULT_SCOPE,
+  OAUTH_DEFAULT_SCOPE,
   checkOAuthConfig,
   protectedResourceMetadata,
   resourceMetadataUrl
@@ -42,19 +42,6 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'content-type, authorization, mcp-protocol-version',
   'Access-Control-Max-Age': '86400'
 };
-
-// With the switch on, stop now on a bad resource or issuer, not later in every app's sign-in.
-if (SCIX_OAUTH_ENABLED) {
-  checkOAuthConfig();
-}
-
-// MCP OAuth metadata paths: the one our 401 points to (…/oauth-protected-resource/mcp),
-// and the root form, which some apps try first.
-// Built only with the switch on: with it off, SCIX_MCP_RESOURCE is never parsed,
-// so a bad value cannot stop today's server from starting.
-const METADATA_PATHS: ReadonlySet<string> = SCIX_OAUTH_ENABLED
-  ? new Set([OAUTH_METADATA_ROOT_PATH, new URL(resourceMetadataUrl()).pathname])
-  : new Set();
 
 // The metadata is public and read with GET, so any origin may read it.
 const METADATA_CORS_HEADERS: Record<string, string> = {
@@ -208,7 +195,7 @@ async function handleMcpPost(
     // MCP OAuth: tell the app where to sign in (RFC 9728 §5.1) and which scope to ask for.
     // Expose-Headers lets browser apps read WWW-Authenticate across origins.
     rejectAndClose(res, 401, -32001, 'Sign in to SciX to use this server.', {
-      'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadataUrl()}", scope="${SCIX_OAUTH_DEFAULT_SCOPE}"`,
+      'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadataUrl()}", scope="${OAUTH_DEFAULT_SCOPE}"`,
       'Access-Control-Expose-Headers': 'WWW-Authenticate'
     });
     return undefined;
@@ -243,7 +230,22 @@ async function handleMcpPost(
   return rpcMethodOf(body);
 }
 
+// MCP OAuth metadata paths: the one our 401 points to (…/oauth-protected-resource/mcp),
+// and the root form, which some apps try first.
+// Built only with the switch on: with it off, SCIX_MCP_RESOURCE is never parsed,
+// so a bad value cannot stop today's server from starting.
+// Checked here, when the server is built, like readPort() in main(): with the switch on,
+// a bad resource or issuer stops the server at start-up, not later in every app's sign-in.
+function oauthMetadataPaths(): ReadonlySet<string> {
+  if (!SCIX_OAUTH_ENABLED) {
+    return new Set();
+  }
+  checkOAuthConfig();
+  return new Set([OAUTH_METADATA_ROOT_PATH, new URL(resourceMetadataUrl()).pathname]);
+}
+
 export function createRequestListener() {
+  const metadataPaths = oauthMetadataPaths();
   const version = readServerVersion();
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -268,7 +270,7 @@ export function createRequestListener() {
       if (req.method === 'OPTIONS' && path === MCP_PATH) {
         res.writeHead(204, CORS_HEADERS);
         res.end();
-      } else if (SCIX_OAUTH_ENABLED && METADATA_PATHS.has(path)) {
+      } else if (SCIX_OAUTH_ENABLED && metadataPaths.has(path)) {
         // Only with the switch on. While off, these paths reach the 404 below,
         // so no app tries to sign in before the gateway is ready.
         if (req.method === 'OPTIONS') {

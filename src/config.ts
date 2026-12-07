@@ -78,7 +78,9 @@ export const SCIX_MCP_RESOURCE =
 // Must equal the gateway's MCP_OAUTH_ISSUER (apigateway/config.py) exactly: apps compare them.
 const configuredIssuer = process.env.SCIX_OAUTH_ISSUER?.trim();
 export const SCIX_OAUTH_ISSUER =
-  configuredIssuer && configuredIssuer.length > 0 ? configuredIssuer : 'https://scixplorer.org/v1';
+  configuredIssuer && configuredIssuer.length > 0
+    ? configuredIssuer
+    : 'https://scixplorer.org/v1';
 // The OAuth logic built on these three values (metadata, URLs, start-up check) is in oauth.ts.
 
 // The path this server answers MCP requests on (src/http.ts).

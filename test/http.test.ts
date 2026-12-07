@@ -418,33 +418,35 @@ describe('HTTP transport', () => {
 });
 
 describe('HTTP transport start-up', () => {
-  // Loads a fresh http.ts with these env vars (start-up runs at import), then restores them.
-  async function importHttpWith(env: Record<string, string | undefined>) {
+  // Loads a fresh http.ts with these env vars (config.ts reads them at import), then builds
+  // the request listener, which runs the start-up check, as startHttpServer() does.
+  async function buildServerWith(env: Record<string, string | undefined>) {
     const restoreEnv = setEnv(env);
     vi.resetModules();
     try {
-      return await import('../src/http.js');
+      const { createRequestListener } = await import('../src/http.js');
+      return createRequestListener();
     } finally {
       restoreEnv();
     }
   }
 
   it('with the switch off, starts even if SCIX_MCP_RESOURCE is not a valid URL', async () => {
-    // Before the fix, loading http.ts threw ERR_INVALID_URL here.
+    // Before the fix, building the server threw ERR_INVALID_URL here.
     await expect(
-      importHttpWith({ SCIX_OAUTH_ENABLED: undefined, SCIX_MCP_RESOURCE: 'not a url' })
+      buildServerWith({ SCIX_OAUTH_ENABLED: undefined, SCIX_MCP_RESOURCE: 'not a url' })
     ).resolves.toBeDefined();
   });
 
   it('with the switch on, stops at start-up and names the bad env var', async () => {
     await expect(
-      importHttpWith({ SCIX_OAUTH_ENABLED: 'true', SCIX_MCP_RESOURCE: 'mcp.scixplorer.org/mcp' })
+      buildServerWith({ SCIX_OAUTH_ENABLED: 'true', SCIX_MCP_RESOURCE: 'mcp.scixplorer.org/mcp' })
     ).rejects.toThrow('SCIX_MCP_RESOURCE must be an http(s) URL');
   });
 
   it('with the switch on, stops at start-up on a bad issuer', async () => {
     await expect(
-      importHttpWith({
+      buildServerWith({
         SCIX_OAUTH_ENABLED: 'true',
         SCIX_MCP_RESOURCE: 'https://mcp.scixplorer.org/mcp',
         SCIX_OAUTH_ISSUER: 'scixplorer.org/v1'
